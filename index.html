@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume Builder</title>
+<style>
+:root{--accent:#1f4e79;--ui:#f4f5f7;--line:#d9dce1}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--ui);color:#222}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:16px;margin:0 auto 0 0}
+button,select,input[type=color]{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.danger{color:#b00020}
+button.small{padding:2px 8px;font-size:12px}
+input[type=color]{padding:0;width:34px;height:32px}
+#hex.bad{border-color:#b00020;background:#fdecee}
+main{display:grid;grid-template-columns:minmax(340px,460px) 1fr;gap:16px;padding:16px;align-items:start}
+#left{position:sticky;top:58px;min-width:0}
+#tb{display:flex;gap:4px;flex-wrap:wrap;align-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-bottom:8px}
+#tb button{padding:5px 9px;min-width:32px;line-height:1}
+#tb button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#tb .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+#tb svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;vertical-align:middle}
+#tb .hint{font-size:11px;color:#777;margin-left:auto}
+.rte{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;overflow:auto;outline:none;font:inherit;line-height:1.4}
+.rte:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,0,0,.08)}
+.rte div{min-height:1.2em}
+#editor{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 16px;max-height:calc(100vh - 150px);overflow:auto}
+#editor h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin:18px 0 8px;display:flex;justify-content:space-between;align-items:center}
+#editor h2:first-child{margin-top:4px}
+label{display:block;font-size:12px;color:#555;margin:6px 0 2px}
+input[type=text],textarea{width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px}
+textarea{resize:vertical;min-height:60px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0;background:#fafbfc}
+.card .bar{display:flex;gap:4px;justify-content:flex-end}
+#previewWrap{overflow:auto}
+#page{background:#fff;width:210mm;min-height:297mm;margin:0 auto;padding:16mm 16mm;box-shadow:0 2px 12px rgba(0,0,0,.15);font-size:10.5pt;line-height:1.35;color:#111}
+#page h1{margin:0;font-size:24pt;line-height:1.1}
+#page .title{color:var(--accent);font-weight:600;margin-top:2px}
+#page .contact{font-size:9.5pt;color:#444;margin-top:6px}
+#page .contact span+span::before{content:" | ";color:#999}
+#page h2{font-size:11pt;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);border-bottom:1.5px solid var(--accent);margin:14px 0 6px;padding-bottom:2px}
+#page .item{margin-bottom:8px}
+#page .head{display:flex;justify-content:space-between;gap:12px}
+#page .head b{font-weight:700}
+#page .muted{color:#555}
+#page ul{margin:3px 0 0;padding-left:18px}
+#page li{margin:1px 0}
+#page .tech{font-size:9.5pt;margin-top:2px}
+/* pagination: let long jobs split across pages, but never strand a heading or a lone line */
+#page h2,#page .head,#page .proj{break-after:avoid;page-break-after:avoid}
+#page li,#page .tech,#page .tl .dt{break-inside:avoid;page-break-inside:avoid}
+#page p,#page li{orphans:2;widows:2}
+#page .tl{break-inside:avoid}
+/* contact row: items never split mid-link; wrap between items instead */
+#page .contact{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:2px 0}
+#page.awesome .contact,#page.serif .contact{justify-content:center}
+#page .contact span{white-space:nowrap}
+#page.modern .side .contact{flex-direction:column;align-items:stretch}
+#page.modern .side .contact span{white-space:normal}
+#page p{margin:0}
+/* Modern template */
+#page.modern{padding:0;display:grid;grid-template-columns:62mm 1fr}
+#page.modern .side{background:var(--accent);color:#fff;padding:16mm 8mm}
+#page.modern .side h1{font-size:20pt}
+#page.modern .side .title,#page.modern .side .contact{color:#e8eef5}
+#page.modern .side .contact span{display:block;word-break:break-all}
+#page.modern .side .contact span+span::before{content:""}
+#page.modern .side h2{color:#fff;border-color:rgba(255,255,255,.6)}
+#page.modern .body{padding:16mm 10mm 16mm 8mm}
+#page .ic{width:1.05em;height:1.05em;vertical-align:-.16em;margin-right:.35em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#page.modern .side .contact span{display:flex;align-items:flex-start}
+#page.modern .side .ic{flex:none;margin-top:.2em}
+#page.awesome .contact .ic,#page.executive .contact .ic{color:var(--accent)}
+#page.executive .contact .ic{color:#fff}
+/* Awesome template (centered header, accent section titles, dash bullets) */
+#page .hd{display:flow-root}
+#page .photo{display:block;object-fit:cover;max-width:100%}
+#page .photo.circle{border-radius:50%}
+#page .photo.rounded{border-radius:3mm}
+#page .photo.square{border-radius:0}
+#page.awesome .photo,#page.serif .photo{margin:0 auto 8px}
+#page.classic .photo,#page.timeline .photo,#page.ats .photo,#page.compact .photo{float:right;margin:0 0 6px 12px}
+#page.executive .photo{float:right;margin:-3mm 0 0 12px;border:3px solid #fff}
+#page.modern .photo{margin:0 0 10px}
+.photo-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:2px}
+.photo-ctl img{width:38px;height:38px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.photo-ctl input[type=range]{width:90px}
+#page.awesome{padding:14mm 15mm;font-size:9.8pt;color:#333}
+#page.awesome .hd{text-align:center}
+#page.awesome h1{font-size:30pt;font-weight:300;letter-spacing:.04em;text-transform:uppercase;color:#333}
+#page.awesome h1 b{font-weight:800;color:#222}
+#page.awesome .title{font-size:8.5pt;text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin-top:4px}
+#page.awesome .loc0{color:#888;font-style:italic;font-weight:600;font-size:9.5pt;margin-top:4px}
+#page.awesome .contact{margin-top:8px;font-size:8.5pt;color:#333}
+#page.awesome .contact span+span::before{content:"  |  "}
+#page.awesome h2{display:flex;align-items:center;gap:8px;border:0;font-size:17pt;font-weight:700;text-transform:none;letter-spacing:0;color:#333;margin:18px 0 8px}
+#page.awesome h2 .a{color:var(--accent)}
+#page.awesome h2::after{content:"";flex:1;height:1px;background:#555;margin-top:8px}
+#page.awesome .item{padding-bottom:6px;margin-bottom:8px;border-bottom:1px solid #666}
+#page.awesome .item:last-of-type{border-bottom:0}
+#page.awesome .co{font-size:11pt}
+#page.awesome i.ac{color:var(--accent);font-weight:500}
+#page.awesome .role{font-variant:small-caps;font-weight:600;font-size:9.5pt}
+#page.awesome .head i.dt{color:#777;font-size:8.5pt}
+#page.awesome .proj{font-weight:700;margin-top:4px}
+#page.awesome .proj::before{content:"\2022  "}
+#page.awesome ul{list-style:none;padding-left:22px}
+#page.awesome li::before{content:"\2013";font-weight:700;margin-left:-14px;margin-right:6px}
+#page.awesome .tech::before{content:"\2013";font-weight:700;margin:0 6px 0 -14px}
+#page.awesome .tech{padding-left:22px}
+#page.awesome .edu-d{color:#555}
+/* Serif */
+#page.serif{font-family:Georgia,'Times New Roman',serif;font-size:10.5pt}
+#page.serif .hd{text-align:center;border-bottom:2px solid #111;padding-bottom:8px}
+#page.serif h1{letter-spacing:.12em;text-transform:uppercase;font-weight:400;font-size:22pt}
+#page.serif .title{color:#111;font-style:italic;font-weight:400}
+#page.serif h2{color:#111;border-bottom:1px solid #111;letter-spacing:.14em;font-size:10pt}
+/* Compact */
+#page.compact{font-size:9.3pt;line-height:1.28;padding:11mm 13mm}
+#page.compact h1{font-size:19pt}
+#page.compact h2{margin:9px 0 4px;font-size:10pt}
+#page.compact .item{margin-bottom:5px}
+#page.compact ul{margin-top:1px}
+/* Executive: banner header, core competencies grid up front */
+#page.executive{padding:0 15mm 14mm;font-size:10pt}
+#page.executive .hd{margin:0 -15mm 6px;padding:13mm 15mm 9mm;background:var(--accent);color:#fff}
+#page.executive h1{font-size:27pt;letter-spacing:.02em;text-transform:uppercase}
+#page.executive .title{color:#fff;opacity:.92;font-size:12pt;font-weight:400}
+#page.executive .contact{color:#fff;opacity:.9;margin-top:8px}
+#page.executive .contact a{color:#fff}
+#page.executive .contact span+span::before{color:#fff}
+#page.executive h2{border:0;border-left:4px solid var(--accent);padding:1px 0 1px 8px;background:#f1f3f6;color:#222;margin:14px 0 7px}
+#page.executive .skills{display:grid;grid-template-columns:1fr 1fr;gap:3px 18px}
+#page.executive .item .head b{font-size:11pt}
+/* Timeline: dates in a left rail */
+#page.timeline .item.tl{display:grid;grid-template-columns:30mm 1fr;gap:0 4mm;margin-bottom:10px}
+#page.timeline .tl .dt{text-align:right;font-weight:700;color:var(--accent);font-size:9.5pt;padding-top:1px}
+#page.timeline .tl .ct{border-left:2px solid var(--accent);padding-left:5mm;position:relative}
+#page.timeline .tl .ct::before{content:"";position:absolute;left:-6px;top:4px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+#page.timeline h1{font-size:25pt}
+/* ATS clean: plain, no graphics, safe fonts */
+#page.ats{font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#000}
+#page.ats h1{font-size:20pt}
+#page.ats .title{color:#000;font-weight:400}
+#page.ats h2{color:#000;border-bottom:1px solid #000;font-size:10.5pt;letter-spacing:.05em}
+#page.ats .contact{color:#000}
+@media(max-width:900px){main{grid-template-columns:1fr}#editor{max-height:none}#left{position:static}}
+@media print{
+  body{background:#fff}header,#left{display:none}
+  main{display:block;padding:0}
+  #page{box-shadow:none;margin:0;width:auto;min-height:0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+<style id="pageRule"></style>
+</head>
+<body>
+<header>
+  <h1>Resume Builder</h1>
+  <label style="margin:0">Template
+    <select id="tpl"><option value="awesome">Awesome (red, centered)</option><option value="classic">Classic</option><option value="modern">Modern</option><option value="serif">Serif</option><option value="executive">Executive (8+ yrs)</option><option value="timeline">Timeline (8+ yrs)</option><option value="ats">ATS Clean</option><option value="compact">Compact</option></select>
+  </label>
+  <label style="margin:0">Accent <input type="color" id="accent" value="#dc3522"> <input type="text" id="hex" size="8" maxlength="7" spellcheck="false" placeholder="#dc3522" title="Type a hex colour, e.g. #1f4e79 or 1f4e79 or #fa0" style="width:84px;font-family:monospace"></label>
+  <button id="exportJson">Export JSON</button>
+  <button id="importJson">Import JSON</button>
+  <button id="reset" class="danger">Reset</button>
+  <button id="docx">Download DOCX</button>
+  <button id="print" class="primary">Download PDF</button>
+  <input type="file" id="file" accept="application/json" hidden>
+</header>
+<main>
+  <div id="left"><div id="tb"></div><section id="editor"></section></div>
+  <section id="previewWrap"><div id="page"></div></section>
+</main>
+
+<script>
+const KEY = 'resume-builder-v1';
+
+const DEFAULT = {
+  template: 'awesome', accent: '#dc3522',
+  personal: {
+    name: 'Naveena AM', title: 'Senior Software Engineer · Full Stack', location: 'Bangalore',
+    phone: '(+91) 9480930814', email: 'naveena.am2025@gmail.com',
+    github: 'https://github.com/naveenalur',
+    linkedin: 'https://www.linkedin.com/in/naveen-am-71b856122/'
+  },
+  summary: 'Senior Software Engineer with 8+ years of experience across the full software development lifecycle in both product and client-focused projects. Skilled in designing and building secure, multi-tenant, cloud-native platforms using React, Go and .NET, with hands-on expertise in GCP and BigQuery data pipelines, authentication (IAMv2, Okta), microservices, deployment and production support. Experienced with AI technologies including RAG, Azure AI Foundry and MCP, and with AI-assisted development using reviewed, production-quality practices. Led the Migration Manager platform, Client Merge (Client Match Review) from design through pilot, Change Codes and authentication across the child apps, including a React Module Federation shell with unified IAMv2 and Okta sign-in. Collaborative engineer who documents thoroughly and adopts new technologies quickly.',
+  experience: [
+    { company: 'Applied Systems', location: 'Bangalore', role: 'Senior Software Engineer', dates: 'Jul 2023 – Present',
+      bullets: 'Project: Migration Manager (React Module Federation) - Lead\nLed the research and implementation of Vite Module Federation to merge the separate Change Codes and Client Merge web apps into one product with a single sign-in; the host shell lazy-loads each remote with loading and error handling, and the apps still build and deploy independently.\nDesigned one build for every environment using runtime configuration, Istio path routing (no CORS or per-environment URLs) and Vault-managed secrets.\nAI: used Claude to compare options and draft the architecture documents for the shell, then verified every decision against the code and environments.\nBuilt the landing dashboard (project and job search, filters, sorting), a shared header and the 2026 rebrand for the Modern launch.\nProject: Dual Authentication in the Child Apps (IAMv2 + Okta) - Lead\nLed authentication across the child apps: designed a shared dual-authenticator Go library so Okta-based staff and IAMv2 customers use the same services, and extended it across the Change Codes and Client Merge services, web apps and deployment manifests.\nAdded a read-only DMED role enforced in the services (GET only, 403 on writes) and validated job IDs against tenant on all client endpoints.\nAI: used Claude for the design and code; managed long sessions with context compaction and reused that approach to extend the work to Client Merge.\nProject: Client Match Review / Client Merge - Lead\nLed the project end to end: wrote the requirements and technical design, then built the admin and client UI and backend: match-group review, job status workflow, email notifications through an outbox-pattern email service, global search, filters, job history audit trail, BigQuery sync and automated tests.\nDesigned bulk selection for match groups with 10k+ records; deployed the pilot and supported it through hypercare.\nAI: used Claude daily for design, code, merge-request preparation and architecture documents, and produced the end-of-project leadership deck with it; reviewed all AI output before it shipped.\nProject: Change Codes and CSR24 Merge - Lead\nLed delivery of the customer-facing Change Codes portal (Admin and Client views, Excel or UI options for Generate Old/New) and the Phase 1 ETL production deployment.\nBuilt the CSR24 Merge backend: Generate, Merge and Apply Old/New, Restore Primary Database (AlloyDB) and Backup Target Postgres.\nBuilt Extract-By-PPAY and Extract-By-ClientList APIs and the common-selections UI; designed Go microservices on Cloud Functions, Cloud Storage and BigQuery.\nProject: Change Codes, GCS file service and ETL client (2024-2025)\nBuilt the GCS file service: download, upload via signed URLs, bucket checks, zip/unzip of source files and a service contract with unit tests; integrated the unzip activity into a Temporal workflow worker and pushed the Temporal proof of concept to Development.\nBuilt the Change Codes Excel generation and BigQuery table generation for more than 10 tabs, the Apply Old/New validation report, a cancel-job API, protected-column handling and clear errors for bad input or output paths; integrated the shared job-utils and watermark libraries.\nDelivered a new ETL client UI feature (form, stages-panel button, services, DB scripts, end-to-end testing) and the DB upgrade tool job history panel; ran the Dev and Production deployments.\nCreated Datadog dashboards and enhanced logging for the data-migration tools.\nProject: Epic Chimera screens (2023-2024)\nBuilt Chimera screens for the Epic platform (e.g. Faxing Setup, Agency Defined Category, Opportunity Stages, Policy Marketing actions), including layout, translations, API security and feature flags.\nWrote Cypress component tests and K6 performance tests for Chimera screens, investigated flaky tests, and fixed about 24 defects on the Faxing Setup screen.\nProject: Production support, documentation and AI\nFixed production issues quickly and ran announced deployments, e.g. a 500 on the admin project list resolved about 2 hours from ticket to fix.\nPublished architecture and deployment documentation in Confluence (Migration Manager, CMR, dual authentication, email service) for team maintenance.\nUse Claude daily for design, code and documentation, reviewing all output; shared AI practices and helped teammates set up and manage cost.\nIn 2026: 274 tickets completed, 472 story points (peak 83 in one month).',
+      tech: 'React, Vite Module Federation, Go, C#, .NET Core, Microservices, BigQuery, GCP, AlloyDB, PostgreSQL, Temporal, Datadog, Cypress, K6, Istio, Vault, IAMv2, Okta, xUnit, Moq' },
+    { company: 'Siemens Healthineers', location: 'Bangalore', role: 'Senior Software Engineer', dates: 'Sep 2022 – Jul 2023',
+      bullets: 'Project: Teamplay – Digital Marketplace\nImplemented Low-Level and High-Level Design for a cloud-native service.\nDeveloped UI, web APIs and Azure services.\nWrote unit tests.',
+      tech: 'C#, .NET Core, Web API, Microservices, PostgreSQL, Azure Services, xUnit, Moq, Azure Queues, Azure Function App, Azure Cosmos DB, Angular' },
+    { company: 'Tavant Technology', location: 'Bangalore', role: 'Senior Software Engineer', dates: 'Apr 2021 – Sep 2022',
+      bullets: 'Project: Truterra Smart Climate\nDesigned LLD and HLD for a cloud-native service.\nDesigned the database structure and built it using the code-first approach.\nDeveloped UI, web APIs and Azure services.',
+      tech: 'C#, ASP.NET Core, Web API, Entity Framework Core, Microservices, PostgreSQL, Azure Services, xUnit, Moq, Azure Queues, Azure Function App, Angular' },
+    { company: 'Unvired Software India Pvt', location: 'Bangalore', role: 'Senior Software Engineer', dates: 'Apr 2018 – Sep 2021',
+      bullets: 'Project: Purchase Requisition\nImplemented the database plug-in for the application.\nImplemented back-end APIs.\nIntegrated the Cordova plug-in for the Windows application and built the mobile application.',
+      tech: 'C#, ASP.NET Core, Web API, SQL Server, Angular, Cordova, Ionic' }
+  ],
+  education: [
+    { school: 'Visvesvaraya Technological University, Chikkamagaluru', location: '', degree: 'B.E. in Information Science and Engineering',
+      dates: 'Aug 2013 – Sep 2017',
+      details: 'Aggregate 75.36%. Adichunchanagiri Institute of Technology.' }
+  ],
+  skills: 'Languages: C#, Go, JavaScript, TypeScript\nBackend: .NET Core, ASP.NET Web API, Minimal API, Microservices, Entity Framework Core\nFrontend: React, Vite, Module Federation, Angular, Ionic, Cordova\nSecurity: OIDC, IAMv2, Okta, JWT, multi-tenant authorization, role-based access\nCloud and DevOps: GCP (Cloud Functions, Cloud Storage, BigQuery, AlloyDB), Azure (Functions, Queues, Cosmos DB), Istio, Vault, Kubernetes manifests\nDatabases: PostgreSQL, MSSQL, SQL Server, BigQuery\nTesting: xUnit, Moq\nAI Technology: RAG (Retrieval-Augmented Generation), Azure AI Foundry, MCP (Model Context Protocol) servers and clients, AI-assisted development with Claude (design, code, documentation, long-context and token-cost management)',
+  achievements: 'Published a paper, "A Framework in Big Data Analytics Using Map-Reduce for Education System", in the International Journal of Engineering Research and Technology.\nWon the best paper award for the same paper at the National Conference on "Emerging Trends and Advances in Information Technology".\nCertified in Java programming by JSpiders, Bengaluru.'
+};
+
+let S = load();
+function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || structuredClone(DEFAULT); } catch { return structuredClone(DEFAULT); } }
+function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lines = s => String(s||'').split('\n').map(x => x.trim()).filter(Boolean);
+const $ = id => document.getElementById(id);
+
+/* ---------- rich text (Bold / Italic / Underline / alignment) ---------- */
+const RT = '<!--h-->';   // marks a value as editor HTML; values without it are legacy plain text (one line per paragraph)
+const ALIGNS = {left:'left', start:'left', center:'center', right:'right', end:'right', justify:'justify'};
+function parseBlocks(v){
+  v = String(v ?? '');
+  v = v.startsWith(RT) ? v.slice(RT.length) : v.split('\n').map(l => `<div>${esc(l)}</div>`).join('');
+  const doc = new DOMParser().parseFromString('<body>'+v+'</body>', 'text/html');
+  const blocks = []; let cur = null;
+  const push = (t, f, ctx) => { if (!cur) { cur = {runs:[], align:ctx.align, list:ctx.list}; blocks.push(cur); } cur.runs.push({t:t.replace(/ /g,' '), b:f.b, i:f.i, u:f.u}); };
+  const walk = (n, f, ctx) => {
+    for (const c of n.childNodes) {
+      if (c.nodeType === 3) { if (c.nodeValue) push(c.nodeValue, f, ctx); }
+      else if (c.nodeType === 1) {
+        const tg = c.tagName, st = c.style || {};
+        if (tg === 'BR') cur = null;
+        else if (/^(DIV|P|LI|H[1-6]|UL|OL)$/.test(tg)) {
+          cur = null;
+          const a = ALIGNS[st.textAlign || c.getAttribute('align') || ''] || ctx.align;
+          walk(c, f, {align:a, list: ctx.list || tg === 'LI'});
+          cur = null;
+        } else {
+          const nf = {...f};
+          if (/^(B|STRONG)$/.test(tg) || /^(bold|[6-9]00)$/.test(st.fontWeight)) nf.b = 1;
+          if (/^(I|EM)$/.test(tg) || st.fontStyle === 'italic') nf.i = 1;
+          if (tg === 'U' || /underline/.test(st.textDecorationLine || st.textDecoration || '')) nf.u = 1;
+          walk(c, nf, ctx);
+        }
+      }
+    }
+  };
+  walk(doc.body, {}, {align:'', list:false});
+  const out = blocks.filter(b => b.runs.some(r => r.t.trim()));
+  out.forEach(b => { b.runs[0].t = b.runs[0].t.replace(/^\s+/,''); const l = b.runs[b.runs.length-1]; l.t = l.t.replace(/\s+$/,''); });
+  return out;
+}
+const plain = b => b.runs.map(r => r.t).join('');
+const runsHtml = runs => runs.map(r => { let h = esc(r.t); if (r.b) h = `<b>${h}</b>`; if (r.i) h = `<i>${h}</i>`; if (r.u) h = `<u>${h}</u>`; return h; }).join('');
+const alStyle = b => b.align && b.align !== 'left' ? ` style="text-align:${b.align}"` : '';
+const editorHtml = v => parseBlocks(v).map(b => `<div${alStyle(b)}>${runsHtml(b.runs)}</div>`).join('');
+const inline = v => parseBlocks(v).map(b => runsHtml(b.runs)).join(' ');
+function boldPrefix(runs){  // "Group: items" -> bold "Group:" unless the user already applied bold themselves
+  if (runs.some(r => r.b)) return runs;
+  const k = runs.findIndex(r => r.t.includes(':')); if (k < 0) return runs;
+  const i = runs[k].t.indexOf(':');
+  return [...runs.slice(0,k).map(r => ({...r, b:1})), {...runs[k], t:runs[k].t.slice(0,i+1), b:1}, {...runs[k], t:runs[k].t.slice(i+1)}, ...runs.slice(k+1)];
+}
+function rich(label, path, minH=60){
+  return `<label>${label}</label><div class="rte" contenteditable="true" spellcheck="true" data-r="${path}" style="min-height:${minH}px">${editorHtml(get(path))}</div>`;
+}
+
+/* ---------- editor ---------- */
+function field(label, path, {area=false, rows=3}={}){
+  const v = esc(get(path));
+  return `<label>${label}</label>` + (area
+    ? `<textarea data-p="${path}" rows="${rows}">${v}</textarea>`
+    : `<input type="text" data-p="${path}" value="${v}">`);
+}
+function get(path){ return path.split('.').reduce((o,k)=>o?.[k], S); }
+function set(path, val){
+  const ks = path.split('.'); const last = ks.pop();
+  ks.reduce((o,k)=>o[k], S)[last] = val;
+}
+
+function renderEditor(){
+  const p = 'personal.';
+  let h = `<h2>Personal</h2>
+    <div class="row">${field('Full name',p+'name')}${field('Job title',p+'title')}</div>
+    <div class="row">${field('Phone',p+'phone')}${field('Email',p+'email')}</div>
+    ${field('Location',p+'location')}
+    <label>Photo (optional · stays in this browser)</label>
+    <div class="photo-ctl"><input type="file" accept="image/*" data-photo="file">
+      ${S.photo&&S.photo.data?`<img src="${S.photo.data}" alt="">
+      <select data-photo="shape"><option value="circle"${S.photo.shape==='circle'?' selected':''}>Circle</option><option value="rounded"${S.photo.shape==='rounded'?' selected':''}>Rounded</option><option value="square"${S.photo.shape==='square'?' selected':''}>Square</option></select>
+      <input type="range" min="20" max="45" value="${S.photo.size||32}" data-photo="size" title="Size"><button class="small danger" data-photo-remove="1">Remove</button>`:''}</div>
+    <div class="row">${field('GitHub',p+'github')}${field('LinkedIn',p+'linkedin')}</div>
+    <h2>Summary</h2>${rich('','summary',90)}
+    <h2>Experience <button class="small" data-add="experience">+ Add</button></h2>`;
+  S.experience.forEach((e,i)=>{
+    const b = `experience.${i}.`;
+    h += `<div class="card">
+      <div class="bar">${mv('experience',i)}</div>
+      <div class="row">${field('Company',b+'company')}${field('Location',b+'location')}</div>
+      <div class="row">${field('Role',b+'role')}${field('Dates',b+'dates')}</div>
+      ${rich('Bullets (one per line; start a line with "Project:" for a sub-heading)',b+'bullets',120)}
+      ${rich('Technologies',b+'tech',34)}
+    </div>`;
+  });
+  h += `<h2>Education <button class="small" data-add="education">+ Add</button></h2>`;
+  S.education.forEach((e,i)=>{
+    const b = `education.${i}.`;
+    h += `<div class="card">
+      <div class="bar">${mv('education',i)}</div>
+      ${field('School',b+'school')}${field('Degree',b+'degree')}
+      <div class="row">${field('Location',b+'location')}${field('Dates',b+'dates')}</div>
+      ${rich('Details',b+'details',40)}
+    </div>`;
+  });
+  h += `<h2>Skills</h2>${rich('One group per line, e.g. "Backend: C#, Go"','skills',110)}
+    <h2>Activities &amp; achievements</h2>${rich('One per line','achievements',90)}`;
+
+  const keepScroll = $('editor').scrollTop;
+  $('editor').innerHTML = h;
+  $('editor').scrollTop = keepScroll;
+}
+const mv = (sec,i) => `<button class="small" data-mv="${sec}:${i}:-1" title="Move up">↑</button>
+  <button class="small" data-mv="${sec}:${i}:1" title="Move down">↓</button>
+  <button class="small danger" data-del="${sec}:${i}" title="Remove">✕</button>`;
+
+function loadPhoto(file){
+  const fr = new FileReader();
+  fr.onload = () => { const img = new Image();
+    img.onload = () => {   // centre-crop to a square and shrink, so it stays small enough to save
+      const n = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 480;
+      c.getContext('2d').drawImage(img, (img.width-n)/2, (img.height-n)/2, n, n, 0, 0, 480, 480);
+      S.photo = {data:c.toDataURL('image/jpeg',0.88), shape:(S.photo&&S.photo.shape)||'circle', size:(S.photo&&S.photo.size)||32};
+      try { save(); } catch { alert('Photo is too large to save in the browser; it will be lost on reload.'); }
+      renderEditor(); renderPreview(); };
+    img.onerror = () => alert('Could not read that image.');
+    img.src = fr.result; };
+  fr.readAsDataURL(file);
+}
+function photoEvt(e){
+  const k = e.target.dataset && e.target.dataset.photo; if (!k) return false;
+  if (k === 'file') { if (e.type === 'change' && e.target.files[0]) loadPhoto(e.target.files[0]); }
+  else if (S.photo) { S.photo[k] = k === 'size' ? +e.target.value : e.target.value; save(); renderPreview(); }
+  return true;
+}
+$('editor').addEventListener('change', photoEvt);
+$('editor').addEventListener('input', e=>{
+  if (photoEvt(e)) return;
+  const r = e.target.dataset && e.target.dataset.r;
+  if (r) { set(r, RT + e.target.innerHTML); save(); renderPreview(); return; }
+  const p = e.target.dataset.p; if(!p) return;
+  set(p, e.target.value); save(); renderPreview();
+});
+$('editor').addEventListener('click', e=>{
+  const t = e.target.closest('button'); if(!t) return;
+  if(t.dataset.add){
+    S[t.dataset.add].push(t.dataset.add==='experience'
+      ? {company:'',location:'',role:'',dates:'',bullets:'',tech:''}
+      : {school:'',location:'',degree:'',dates:'',details:''});
+  } else if(t.dataset.photoRemove){
+    S.photo = null;
+  } else if(t.dataset.del){
+    const [s,i] = t.dataset.del.split(':'); S[s].splice(+i,1);
+  } else if(t.dataset.mv){
+    const [s,i,d] = t.dataset.mv.split(':'); const a=S[s], i0=+i, j=i0+(+d);
+    if(j<0||j>=a.length) return; [a[i0],a[j]]=[a[j],a[i0]];
+  } else return;
+  save(); renderEditor(); renderPreview();
+});
+
+/* ---------- formatting toolbar ---------- */
+const ALN = {justifyLeft:[[3,21],[3,15],[3,21],[3,12]], justifyCenter:[[3,21],[6,18],[3,21],[8,16]], justifyRight:[[3,21],[9,21],[3,21],[12,21]], justifyFull:[[3,21],[3,21],[3,21],[3,21]]};
+const alIcon = c => `<svg viewBox="0 0 24 24">${ALN[c].map(([a,b],i)=>`<path d="M${a} ${5+i*5}H${b}"/>`).join('')}</svg>`;
+$('tb').innerHTML = [
+  ['bold','<b>B</b>','Bold (Ctrl+B)'], ['italic','<i>I</i>','Italic (Ctrl+I)'], ['underline','<u>U</u>','Underline (Ctrl+U)'], '|',
+  ['justifyLeft',alIcon('justifyLeft'),'Align left'], ['justifyCenter',alIcon('justifyCenter'),'Align center'],
+  ['justifyRight',alIcon('justifyRight'),'Align right'], ['justifyFull',alIcon('justifyFull'),'Justify'], '|',
+  ['undo','↶','Undo'], ['redo','↷','Redo'], ['removeFormat','Clear','Clear formatting']
+].map(x => x === '|' ? '<span class="sep"></span>' : `<button type="button" data-cmd="${x[0]}" title="${x[2]}">${x[1]}</button>`).join('')
+  + '<span class="hint" id="tbHint">Click in a text box, then format</span>';
+let lastRte = null;
+const inRte = n => { const el = n && (n.nodeType === 1 ? n : n.parentElement); return el && el.closest ? el.closest('.rte') : null; };
+$('editor').addEventListener('focusin', e => { const r = inRte(e.target); if (r) lastRte = r; });
+$('editor').addEventListener('paste', e => {  // paste as plain text so no foreign fonts/colours sneak in
+  if (!inRte(e.target)) return;
+  e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+});
+$('tb').addEventListener('mousedown', e => e.preventDefault());   // keep the text selection while clicking buttons
+$('tb').addEventListener('click', e => {
+  const b = e.target.closest('button[data-cmd]'); if (!b) return;
+  if (!lastRte || !lastRte.isConnected) { $('tbHint').textContent = 'Click inside a text box first'; return; }
+  if (document.activeElement !== lastRte) lastRte.focus();
+  document.execCommand(b.dataset.cmd); syncTb();
+});
+function syncTb(){
+  const active = inRte(document.getSelection().anchorNode);
+  $('tb').querySelectorAll('button[data-cmd]').forEach(b => {
+    const c = b.dataset.cmd; let on = false;
+    if (active && /^(bold|italic|underline|justify)/.test(c)) { try { on = document.queryCommandState(c); } catch {} }
+    b.classList.toggle('on', !!on);
+  });
+  if (active) $('tbHint').textContent = 'Ctrl+B / I / U also work';
+}
+document.addEventListener('selectionchange', syncTb);
+
+/* ---------- preview ---------- */
+function renderBullets(text){
+  let out = '', open = false;
+  for (const b of parseBlocks(text)) {
+    if (/^project\s*:/i.test(plain(b))) {
+      if (open) { out += '</ul>'; open = false; }
+      out += `<div class="proj" style="margin-top:4px${b.align?';text-align:'+b.align:''}"><b>${runsHtml(b.runs)}</b></div>`;
+    } else {
+      if (!open) { out += '<ul>'; open = true; }
+      b.runs[0].t = b.runs[0].t.replace(/^[-•–]\s*/,'');
+      out += `<li${alStyle(b)}>${runsHtml(b.runs)}</li>`;
+    }
+  }
+  return out + (open ? '</ul>' : '');
+}
+const IC = {
+  phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+  pin:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+  github:'<path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>',
+  linkedin:'<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/>'
+};
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const item = (icon, text, href) => text ? `<span>${ic(icon)}${href?`<a href="${esc(href)}" style="color:inherit;text-decoration:none">${esc(text)}</a>`:esc(text)}</span>` : '';
+function link(u, icon){ if(!u) return ''; const href = /^https?:/.test(u)?u:'https://'+u; return item(icon, u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''), href); }
+function linkOld(u){ if(!u) return ''; const href = /^https?:/.test(u)?u:'https://'+u; return `<span><a href="${esc(href)}" style="color:inherit">${esc(u.replace(/^https?:\/\/(www\.)?/,''))}</a></span>`; }
+
+function renderPreview(){
+  const P = S.personal;
+  document.documentElement.style.setProperty('--accent', S.accent);
+  const aw = S.template==='awesome';
+  const nm = String(P.name||'').trim().split(/\s+/), last = nm.length>1 ? nm.pop() : '';
+  const nameHtml = aw && last ? `${esc(nm.join(' '))} <b>${esc(last)}</b>` : esc(P.name);
+  const ph = S.photo && S.photo.data ? `<img class="photo ${esc(S.photo.shape||'circle')}" src="${S.photo.data}" style="width:${+S.photo.size||32}mm;height:${+S.photo.size||32}mm" alt="">` : '';
+  const head = `<div class="hd">${ph}<h1>${nameHtml}</h1><div class="title">${esc(P.title)}</div>${aw&&P.location?`<div class="loc0">${ic('pin')}${esc(P.location)}</div>`:''}
+    <div class="contact">${item('phone',P.phone,P.phone?'tel:'+P.phone.replace(/[^+\d]/g,''):'')}${item('mail',P.email,P.email?'mailto:'+P.email:'')}${link(P.github,'github')}${link(P.linkedin,'linkedin')}${aw?'':item('pin',P.location)}</div></div>`;
+
+  const sum = parseBlocks(S.summary).length ? `<h2>Summary</h2>` + parseBlocks(S.summary).map(b=>`<p${alStyle(b)}>${runsHtml(b.runs)}</p>`).join('') : '';
+  const exp = S.experience.length ? `<h2>Work Experience</h2>` + S.experience.map(e=>S.template==='timeline' ? `
+    <div class="item tl"><div class="dt">${esc(e.dates)}</div><div class="ct"><div><b>${esc(e.role)}</b></div><div class="muted">${esc(e.company)}${e.location?` · ${esc(e.location)}`:''}</div>
+    ${renderBullets(e.bullets)}${e.tech?`<div class="tech"><b>Technologies:</b> ${inline(e.tech)}</div>`:''}</div></div>` : aw ? `
+    <div class="item"><div class="head"><b class="co">${esc(e.company)}</b><i class="ac">${esc(e.location)}</i></div>
+    <div class="head"><span class="role">${esc(e.role)}</span><i class="dt">${esc(e.dates)}</i></div>
+    ${renderBullets(e.bullets)}${e.tech?`<div class="tech"><b>Technology Used:</b> ${inline(e.tech)}</div>`:''}</div>` : `
+    <div class="item"><div class="head"><span><b>${esc(e.role)}</b>${e.company?`, ${esc(e.company)}`:''}${e.location?` <span class="muted">· ${esc(e.location)}</span>`:''}</span><span class="muted">${esc(e.dates)}</span></div>
+    ${renderBullets(e.bullets)}${e.tech?`<div class="tech"><b>Technologies:</b> ${inline(e.tech)}</div>`:''}</div>`).join('') : '';
+  const edu = S.education.length ? `<h2>Education</h2>` + S.education.map(e=>`
+    <div class="item"><div class="head"><span><b>${esc(e.degree)}</b></span><span class="muted">${esc(e.dates)}</span></div>
+    <div>${esc(e.school)}${e.location?` · ${esc(e.location)}`:''}</div>${parseBlocks(e.details).map(b=>`<div class="muted"${alStyle(b)}>${runsHtml(b.runs)}</div>`).join('')}</div>`).join('') : '';
+  const skB = parseBlocks(S.skills);
+  const sk = skB.length ? `<h2>${S.template==='executive'?'Core Competencies':'Skills'}</h2><div class="skills">` + skB.map(b=>`<div${alStyle(b)}>${runsHtml(boldPrefix(b.runs))}</div>`).join('') + '</div>' : '';
+  const achB = parseBlocks(S.achievements);
+  const ach = achB.length ? `<h2>Activities &amp; Achievements</h2><ul>${achB.map(b=>`<li${alStyle(b)}>${runsHtml(b.runs)}</li>`).join('')}</ul>` : '';
+
+  const awH = h => aw ? h.replace(/<h2([^>]*)>(.*?)<\/h2>/g,(m,a,t)=>`<h2${a}><span><span class="a">${t.slice(0,3)}</span>${t.slice(3)}</span></h2>`) : h;
+  // Print margins must repeat on every sheet, so they come from @page (not from the page padding, which only applies once).
+  const bleed = S.template==='executive' || S.template==='modern';   // banner / sidebar start at the very top of sheet 1
+  $('pageRule').textContent = `@page{size:A4;margin:14mm 0}${bleed?'@page:first{margin-top:0}':''}
+    @media print{#page:not(.modern){padding-bottom:0!important}${bleed?'':'#page{padding-top:0!important}'}#page.modern .side,#page.modern .body{padding-bottom:0}}`;
+  const page = $('page');
+  page.className = S.template;
+  page.innerHTML = S.template==='modern'
+    ? `<div class="side">${head}${sk}${edu}</div><div class="body">${sum.replace('<h2>','<h2 style="margin-top:0">')}${exp}${ach}</div>`
+    : S.template==='executive' ? head + sum + sk + exp + edu + ach
+    : awH(head + sum + exp + sk + edu + ach);
+}
+
+/* ---------- toolbar ---------- */
+const TPL_ACCENT = {awesome:'#dc3522', classic:'#1f4e79', modern:'#1f4e79', serif:'#111111', executive:'#1f3a5f', timeline:'#0b7285', ats:'#000000', compact:'#1f4e79'};
+$('tpl').onchange = e => { S.template = e.target.value; setAccent(TPL_ACCENT[S.template] || S.accent); };
+function setAccent(v){ S.accent = v; $('accent').value = v; $('hex').value = v; $('hex').classList.remove('bad'); save(); renderPreview(); }
+$('accent').oninput = e => setAccent(e.target.value);
+$('hex').oninput = e => {   // accepts #rrggbb, rrggbb, #rgb or rgb
+  let v = e.target.value.trim().replace(/^#/,'');
+  if (/^[0-9a-f]{3}$/i.test(v)) v = v.split('').map(c=>c+c).join('');
+  if (/^[0-9a-f]{6}$/i.test(v)) { v = '#'+v.toLowerCase(); S.accent = v; $('accent').value = v; $('hex').classList.remove('bad'); save(); renderPreview(); }
+  else $('hex').classList.toggle('bad', e.target.value.trim() !== '');
+};
+$('hex').onblur = () => { $('hex').value = S.accent; $('hex').classList.remove('bad'); };
+$('print').onclick = () => { document.title = (S.personal.name||'Resume').replace(/\s+/g,'_') + '_Resume'; window.print(); };
+$('reset').onclick = () => { if(confirm('Reset everything to the starting resume? Your edits will be lost.')){ S = structuredClone(DEFAULT); save(); init(); } };
+$('exportJson').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));
+  a.download = 'resume.json'; a.click(); URL.revokeObjectURL(a.href);
+};
+$('importJson').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try { const j = JSON.parse(await f.text()); if(!j.personal||!Array.isArray(j.experience)) throw 0; S = j; save(); init(); }
+  catch { alert('That file is not a valid resume JSON export.'); }
+  e.target.value = '';
+};
+
+/* ---------- DOCX export (hand-built OOXML + minimal zip, no libraries) ---------- */
+const X = t => String(t ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TAB = '<w:r><w:tab/></w:r>';
+function R(t, o={}){
+  const c = (o.color||'').replace('#','');
+  return `<w:r><w:rPr>${o.b?'<w:b/>':''}${o.i?'<w:i/>':''}${o.caps?'<w:smallCaps/>':''}${c?`<w:color w:val="${c}"/>`:''}${o.sz?`<w:sz w:val="${o.sz}"/>`:''}${o.u?'<w:u w:val="single"/>':''}</w:rPr><w:t xml:space="preserve">${X(t)}</w:t></w:r>`;
+}
+function Pg(runs, o={}){
+  return `<w:p><w:pPr>${o.keep?'<w:keepNext/>':''}${o.bd?`<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="1" w:color="${o.bd}"/></w:pBdr>`:''}${o.tab?`<w:tabs><w:tab w:val="right" w:pos="${o.tab}"/></w:tabs>`:''}<w:spacing w:before="${o.before||0}" w:after="${o.after??40}"/>${o.ind?`<w:ind w:left="${o.ind}" w:hanging="${o.hang||0}"/>`:''}${o.jc?`<w:jc w:val="${o.jc}"/>`:''}</w:pPr>${runs}</w:p>`;
+}
+const jcOf = a => ({center:'center', right:'right', justify:'both'}[a] || '');
+const rd = (runs, base={}) => runs.map(r => R(r.t, {...base, b:base.b||r.b, i:base.i||r.i, u:r.u})).join('');
+function buildDocumentXml(){
+  const P = S.personal, acc = (S.accent||'#1f4e79').replace('#',''), W = 10206;
+  const out = [];
+  const h = t => out.push(Pg(R(t.toUpperCase(),{b:1,color:acc,sz:24}), {bd:acc, before:200, after:80, keep:1}));
+  const bullets = text => parseBlocks(text).forEach(b => {
+    if (/^project\s*:/i.test(plain(b))) out.push(Pg(rd(b.runs,{b:1}), {before:60, after:20, keep:1, jc:jcOf(b.align)}));
+    else { b.runs[0].t = b.runs[0].t.replace(/^[-•–]\s*/,''); out.push(Pg(R('•')+TAB+rd(b.runs), {ind:360, hang:260, after:20, jc:jcOf(b.align)})); }
+  });
+
+  if (S.photo && S.photo.data) {
+    const E = Math.round((+S.photo.size||32) * 36000), geom = {circle:'ellipse', rounded:'roundRect', square:'rect'}[S.photo.shape] || 'ellipse';
+    out.push(`<w:p><w:pPr><w:spacing w:before="0" w:after="60"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${E}" cy="${E}"/><wp:docPr id="1" name="Photo"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="photo.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${E}" cy="${E}"/></a:xfrm><a:prstGeom prst="${geom}"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`);
+  }
+  out.push(Pg(R(P.name,{b:1,sz:48}), {jc:'center', after:20}));
+  out.push(Pg(R(P.title,{b:1,color:acc,sz:22}), {jc:'center', after:40}));
+  const contact = [P.phone,P.email,P.github&&P.github.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''),P.linkedin&&P.linkedin.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''),P.location].filter(Boolean).join('  |  ');
+  out.push(Pg(R(contact,{sz:18}), {jc:'center', after:60}));
+
+  const summary = () => { const bl = parseBlocks(S.summary); if (bl.length) { h('Summary'); bl.forEach(b => out.push(Pg(rd(b.runs), {after:60, jc:jcOf(b.align)}))); } };
+  const skills = () => { const bl = parseBlocks(S.skills); if (bl.length) { h(S.template==='executive'?'Core Competencies':'Skills');
+    bl.forEach(b => out.push(Pg(rd(boldPrefix(b.runs)), {after:20, jc:jcOf(b.align)}))); } };
+  const experience = () => { if (S.experience.length) { h('Work Experience');
+    S.experience.forEach(e => {
+      out.push(Pg(R(e.company,{b:1,sz:22})+(e.location?R('  ·  '+e.location,{color:'666666'}):'')+TAB+R(e.dates,{i:1,color:'555555'}), {tab:W, before:100, after:0, keep:1}));
+      out.push(Pg(R(e.role,{i:1,color:acc}), {after:20, keep:1}));
+      bullets(e.bullets);
+      const tb = parseBlocks(e.tech); if (tb.length) out.push(Pg(R('Technologies: ',{b:1,sz:19})+tb.map(b => rd(b.runs,{sz:19})).join(R(' ',{sz:19})), {before:30, after:40}));
+    }); } };
+  const education = () => { if (S.education.length) { h('Education');
+    S.education.forEach(e => {
+      out.push(Pg(R(e.degree,{b:1})+TAB+R(e.dates,{i:1,color:'555555'}), {tab:W, before:60, after:0, keep:1}));
+      out.push(Pg(R(e.school+(e.location?' · '+e.location:'')), {after:0}));
+      parseBlocks(e.details).forEach(b => out.push(Pg(rd(b.runs,{color:'555555'}), {after:40, jc:jcOf(b.align)})));
+    }); } };
+  const achievements = () => { if (parseBlocks(S.achievements).length) { h('Activities & Achievements'); bullets(S.achievements); } };
+
+  summary();
+  if (S.template==='executive') { skills(); experience(); education(); achievements(); }
+  else { experience(); skills(); education(); achievements(); }
+
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${out.join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="850" w:right="850" w:bottom="850" w:left="850" w:header="450" w:footer="450" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+}
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i=0;i<b.length;i++) c = CRC_T[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };
+function zipStore(files){ // files: [{name, data(Uint8Array)}] -> Uint8Array (no compression)
+  const enc = new TextEncoder(), chunks = [], central = []; let off = 0;
+  const u16 = n => [n&255,(n>>>8)&255], u32 = n => [n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+  for (const f of files){
+    const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+    const local = new Uint8Array([0x50,0x4b,3,4, ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(sz), ...u32(sz), ...u16(nm.length), ...u16(0)]);
+    chunks.push(local, nm, f.data);
+    central.push(new Uint8Array([0x50,0x4b,1,2, ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(sz), ...u32(sz), ...u16(nm.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nm);
+    off += local.length + nm.length + sz;
+  }
+  const cdSize = central.reduce((a,c)=>a+c.length,0);
+  const eocd = new Uint8Array([0x50,0x4b,5,6, 0,0,0,0, ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(off), 0,0]);
+  const all = [...chunks, ...central, eocd], res = new Uint8Array(all.reduce((a,c)=>a+c.length,0));
+  let p = 0; for (const c of all){ res.set(c,p); p += c.length; }
+  return res;
+}
+function buildDocx(){
+  const photo = S.photo && S.photo.data ? Uint8Array.from(atob(S.photo.data.split(',')[1]), c => c.charCodeAt(0)) : null;
+  const e = new TextEncoder(), W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"', hd = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zipStore([
+    {name:'[Content_Types].xml', data:e.encode(hd+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>')},
+    {name:'_rels/.rels', data:e.encode(hd+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')},
+    {name:'word/_rels/document.xml.rels', data:e.encode(hd+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'+(photo?'<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/photo.jpg"/>':'')+'</Relationships>')},
+    {name:'word/styles.xml', data:e.encode(hd+`<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri" w:eastAsia="Calibri"/><w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`)},
+    {name:'word/document.xml', data:e.encode(buildDocumentXml())},
+    ...(photo ? [{name:'word/media/photo.jpg', data:photo}] : [])
+  ]);
+}
+$('docx').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([buildDocx()], {type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
+  a.download = (S.personal.name||'Resume').replace(/\s+/g,'_') + '_Resume.docx';
+  a.click(); URL.revokeObjectURL(a.href);
+};
+
+function init(){ $('tpl').value = S.template; $('accent').value = S.accent; $('hex').value = S.accent; renderEditor(); renderPreview(); }
+init();
+</script>
+</body>
+</html>
